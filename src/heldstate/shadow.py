@@ -575,7 +575,7 @@ def _format_summary(summary: Mapping[str, Any]) -> str:
         f"Latest shadow state: {latest['state']}; {latest['distinct_confirmed_deliveries']} observed deliveries",
         f"Actionable hint now: {latest['hint']}",
         "Queue state at failure: UNKNOWN (no inferred queue ownership or acceptance)",
-        "Foundry live prevention claim: NONE (retrospective local replay)",
+        "Heldstate live prevention claim: NONE (retrospective local replay)",
     ])
     return "\n".join(lines)
 

@@ -3,11 +3,11 @@ from uuid import uuid4
 
 import pytest
 
-from foundry_lost_receipt_demo.handoff import BookingOutcome, BookingQueue
-from foundry_lost_receipt_demo.ledger import ActionLedger, Signal
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import Evidence, SQLiteEvidenceStore
-from foundry_lost_receipt_demo.tool import WriteTool
+from heldstate.handoff import BookingOutcome, BookingQueue
+from heldstate.ledger import ActionLedger, Signal
+from heldstate.retry_guard import ReconciliationRequired, VerifiedReceipt
+from heldstate.shadow import Evidence, SQLiteEvidenceStore
+from heldstate.tool import WriteTool
 
 
 def test_lost_response_then_verified_but_pending(tmp_path):

@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from foundry_lost_receipt_demo.handoff import BookingOutcome, BookingQueue
+from heldstate.handoff import BookingOutcome, BookingQueue
 
 
 def main():

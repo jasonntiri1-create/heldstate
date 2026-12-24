@@ -30,7 +30,7 @@ entry point:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
-python -m foundry_lost_receipt_demo.opendental_contract `
+python -m heldstate.opendental_contract `
   --mode local `
   --fixture tests/fixtures/opendental_synthetic_fixture.json `
   --state-file "$env:TEMP\foundry-opendental-contract-state.json" `
@@ -57,7 +57,7 @@ authorization is read only from environment variables and is never printed:
 ```powershell
 $env:FOUNDRY_OPENDENTAL_ENDPOINT = 'https://api.opendental.com'
 $env:FOUNDRY_OPENDENTAL_AUTHORIZATION = 'ODFHIR <authorized-synthetic-only-value>'
-python -m foundry_lost_receipt_demo.opendental_contract `
+python -m heldstate.opendental_contract `
   --mode vendor `
   --attest-synthetic-only `
   --fixture path\to\operator-supplied-synthetic-fixture.json `

@@ -5,9 +5,9 @@ from hashlib import sha256
 import json, math, threading, time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore
-from foundry_lost_receipt_demo.tool import WriteTool
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired
+from heldstate.shadow import SQLiteEvidenceStore
+from heldstate.tool import WriteTool
+from heldstate.retry_guard import ReconciliationRequired
 
 with TemporaryDirectory(prefix="foundry-shared-") as directory:
     path=str(Path(directory)/"evidence.sqlite")

@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from foundry_lost_receipt_demo.shadow import (
+from heldstate.shadow import (
     LANDED, UNKNOWN, ShadowObserver, ShadowVerifier, SQLiteEvidenceStore,
 )
 

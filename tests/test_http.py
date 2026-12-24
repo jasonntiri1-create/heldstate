@@ -5,8 +5,8 @@ import sys
 import tempfile
 import unittest
 
-MODULE = "foundry_lost_receipt_demo.mock_server"
-EXAMPLE = "foundry_lost_receipt_demo.example"
+MODULE = "heldstate.mock_server"
+EXAMPLE = "heldstate.example"
 
 
 class PublicHTTPTests(unittest.TestCase):
@@ -121,7 +121,7 @@ class PublicHTTPTests(unittest.TestCase):
             })
 
     def test_legacy_json_and_verdicts(self):
-        run = subprocess.run([sys.executable, "-m", "foundry_lost_receipt_demo"],
+        run = subprocess.run([sys.executable, "-m", "heldstate"],
                              capture_output=True, text=True, timeout=10, check=True)
         result = json.loads(run.stdout)["results"]
         self.assertEqual([(r["verdict"], r["write_attempts"]) for r in result],

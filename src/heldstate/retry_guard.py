@@ -1,4 +1,4 @@
-"""Opt-in, conservative write dispatch on top of Foundry's evidence store."""
+"""Opt-in, conservative write dispatch on top of Heldstate's evidence store."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass

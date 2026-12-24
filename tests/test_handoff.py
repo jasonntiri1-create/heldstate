@@ -4,10 +4,10 @@ from uuid import uuid1, uuid4
 
 import pytest
 
-from foundry_lost_receipt_demo.handoff import BookingOutcome, BookingQueue, QueueUnavailable
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore, UNKNOWN
-from foundry_lost_receipt_demo.tool import WriteTool
+from heldstate.handoff import BookingOutcome, BookingQueue, QueueUnavailable
+from heldstate.retry_guard import ReconciliationRequired, VerifiedReceipt
+from heldstate.shadow import SQLiteEvidenceStore, UNKNOWN
+from heldstate.tool import WriteTool
 
 
 def record(queue, tenant, booking, outcome=BookingOutcome.UNCONFIRMED):

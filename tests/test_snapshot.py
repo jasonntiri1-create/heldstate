@@ -2,8 +2,8 @@ import os
 import multiprocessing
 import pytest
 
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, RetryGuard, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import Evidence, SQLiteEvidenceStore
+from heldstate.retry_guard import ReconciliationRequired, RetryGuard, VerifiedReceipt
+from heldstate.shadow import Evidence, SQLiteEvidenceStore
 
 
 def crash(path, marker):

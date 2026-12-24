@@ -1,36 +1,70 @@
-# Foundry: verify a write after a timeout
+# Heldstate: verify a write after a timeout
 
-A tool changes a record, but its response never comes back. Did the write fail, or did it save and lose the response? Foundry records the attempt and checks the destination before a retry. If the evidence is incomplete, it reports `UNKNOWN`.
+A tool changes a record, but its response never comes back. Did the write fail, or did it save and lose the response? Heldstate records the attempt and checks the destination before a retry. If the evidence is incomplete, it reports `UNKNOWN`.
 
 ## 1. Install
 
-Install the stable demo with Python 3.10+ in a virtual environment:
+Use Python 3.10+ and Git in a virtual environment. Install the SDK from main.
 
 ```sh
-python -m pip install https://github.com/jasonntiri1-create/foundry-lost-receipt-demo/releases/download/v0.5.1/foundry_lost_receipt_demo-0.5.1-py3-none-any.whl
+python -m pip install git+https://github.com/jasonntiri1-create/foundry-lost-receipt-demo.git@main
 ```
+
+### Migrating from Foundry
+
+Version 0.6.0 uses `heldstate` for both the distribution and Python imports.
+Replace `foundry_lost_receipt_demo` in imports and module commands with
+`heldstate`. Keep the same persistent database, action IDs and intent fingerprints.
+Existing evidence schema identifiers remain compatible. Historical wheels
+retain their original namespace. The [older demos](docs/older-demos.md) and
+[restricted shadow example](examples/restricted_shadow/) use pinned older versions.
 
 ## 2. Run the bundled incident
 
 ```sh
-python -m foundry_lost_receipt_demo.quickstart replay
+python -m heldstate.quickstart replay
 ```
 
-No API keys, database server, or live service calls. The bundled replay uses a redacted Matrix incident. At the retry decision, Foundry had no proof and reported `UNKNOWN`. Later evidence showed three deliveries. This is a retrospective replay, not a claim that Foundry prevented those deliveries.
+No API keys, database server, or live service calls. The bundled replay uses a redacted Matrix incident. At the retry decision, Heldstate had no proof and reported `UNKNOWN`. Later evidence showed three deliveries. This is a retrospective replay, not a claim that Heldstate prevented those deliveries.
+
+## SQLite performance before and after
+
+Four workers replayed 26 synthetic cases on the same Windows machine.
+Heldstate processed **6.0 times as many decisions per second** after removing
+unnecessary writer locks and repeated reads. The strong native implementation
+remained faster, with the same recovery and hold counts.
+
+| Local measurement | Before | After | Strong native, after run |
+| --- | ---: | ---: | ---: |
+| Mixed decisions per second | 515 | 3,107 | 7,551 |
+| Mixed p95 | 47.33 ms | 1.76 ms | 0.765 ms |
+| Mixed p99 | 126.85 ms | 2.13 ms | 0.882 ms |
+| Verified receipt replay p95 | 0.559 ms | 0.526 ms | n/a |
+| Ledger projection p95 | 1.086 ms | 0.724 ms | n/a |
+
+Mixed results use the 100,000-decision stage per strategy. Component timings
+use separate 520-sample profiles. Across stages, each benchmark ran 333,300
+decisions across three strategies, 80 separate race attempts and 104 restart
+comparisons. The pre-packaging suite passed 67 tests and 37 subtests.
+
+The combined path and durable writes exceeded 1 ms at p95. These local
+measurements exclude provider latency and provide no formal correctness proof.
+See the [baseline](docs/local-replay/), [reproduction steps and CSVs](docs/sqlite-profile/)
+and [results summary](docs/sqlite-profile/summary.md).
 
 ## Try the dropped-response test
 
 The loopback server commits one synthetic approval and drops the HTTP response. The example client checks the saved record without sending another write:
 
 ```sh
-python -m foundry_lost_receipt_demo.mock_server -- python -m foundry_lost_receipt_demo.example reconcile
+python -m heldstate.mock_server -- python -m heldstate.example reconcile
 ```
 
-Expected: `PASS`, one write attempt, one commit. This runs locally; it does not connect to Salesforce or Open Dental.
+Expected: `PASS`, one write attempt, one commit. This runs locally. It does not connect to Salesforce or Open Dental.
 
 ## Wrap your own tool
 
-Start with [the Python example](examples/wrap_your_tool.py). The wrapper observes by default; retry protection is opt-in and requires a read-only check that can identify the original write. See the [retry protection contract](docs/retry-guard.md) for setup and limits.
+Start with [the Python example](examples/wrap_your_tool.py). The wrapper observes by default. Retry protection is opt-in and requires a read-only check that can identify the original write. See the [retry protection contract](docs/retry-guard.md) for setup and limits.
 
 The [Verified Action Ledger](docs/action-ledger.md) in this checkout separates a saved record from approval, payment, notification and front-desk review. Run the [local example](examples/action_ledger.py) with the source tree on PYTHONPATH.
 

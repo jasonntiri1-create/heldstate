@@ -1,6 +1,6 @@
 import unittest
 
-from foundry_lost_receipt_demo.shadow import (
+from heldstate.shadow import (
     LANDED, NOT_LANDED, STILL_QUEUED, UNKNOWN, SQLiteEvidenceStore, ShadowVerifier,
 )
 

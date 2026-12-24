@@ -6,7 +6,7 @@ homeserver, or mutate an integration. The observer receives two caller-owned
 stable identifiers: a logical `action_id` and a distinct `attempt_id`.
 
 ```python
-from foundry_lost_receipt_demo.shadow import ShadowObserver, ShadowVerifier, SQLiteEvidenceStore
+from heldstate.shadow import ShadowObserver, ShadowVerifier, SQLiteEvidenceStore
 
 with SQLiteEvidenceStore("shadow.sqlite") as store:
     observe = ShadowObserver(store)
@@ -52,8 +52,8 @@ confirmed queued state, otherwise `UNKNOWN/NEEDS_RECONCILIATION`.
 The checked-in case is a redacted reconstruction from the public incident:
 
 ```text
-python -m foundry_lost_receipt_demo.shadow replay examples/rue-matrix-196802.json
-python -m foundry_lost_receipt_demo.shadow replay examples/rue-matrix-196802.json --json
+python -m heldstate.shadow replay examples/rue-matrix-196802.json
+python -m heldstate.shadow replay examples/rue-matrix-196802.json --json
 ```
 
 The fixture uses local redacted IDs, not claimed Matrix source IDs. Its

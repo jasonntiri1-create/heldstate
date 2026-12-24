@@ -12,7 +12,7 @@ python scripts/profile_sqlite.py
 python scripts/adversarial_replay.py
 python scripts/scale_shared_sdk.py
 python examples/action_ledger.py
-python -m foundry_lost_receipt_demo.mock_server -- python -m foundry_lost_receipt_demo.example reconcile
+python -m heldstate.mock_server -- python -m heldstate.example reconcile
 python -m pytest -q --basetemp="$env:TEMP\perf-$([guid]::NewGuid())"
 ```
 

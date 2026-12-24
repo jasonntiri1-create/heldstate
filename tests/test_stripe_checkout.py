@@ -2,9 +2,9 @@ from uuid import uuid4
 
 import pytest
 
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore
-from foundry_lost_receipt_demo.stripe_checkout import SandboxCheckout
+from heldstate.retry_guard import ReconciliationRequired, VerifiedReceipt
+from heldstate.shadow import SQLiteEvidenceStore
+from heldstate.stripe_checkout import SandboxCheckout
 
 
 def fixture():

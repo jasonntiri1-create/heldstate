@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from uuid import UUID
 
-from foundry_lost_receipt_demo.retry_guard import VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore
-from foundry_lost_receipt_demo.stripe_checkout import SandboxCheckout
+from heldstate.retry_guard import VerifiedReceipt
+from heldstate.shadow import SQLiteEvidenceStore
+from heldstate.stripe_checkout import SandboxCheckout
 
 
 def exchange(operation, *, livemode, parameters):

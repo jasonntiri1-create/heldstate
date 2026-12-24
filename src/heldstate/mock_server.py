@@ -233,7 +233,7 @@ def main():
     # activated venv. Pin only our example; explicit paths and custom workers
     # retain the runtime their caller chose.
     if (command and command[0].lower() in {"python", "python.exe"}
-            and command[1:3] == ["-m", "foundry_lost_receipt_demo.example"]):
+            and command[1:3] == ["-m", "heldstate.example"]):
         command = [sys.executable, *command[1:]]
     with closing(sqlite3.connect(":memory:", check_same_thread=False)) as db:
         case = BookingCase(db) if args.scenario == "lost-receipt-booking" else ApprovalCase(db)

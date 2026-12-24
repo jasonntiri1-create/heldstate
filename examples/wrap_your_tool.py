@@ -1,8 +1,8 @@
 """Connect one existing Python write tool; replace the two example imports."""
 from hashlib import sha256
 from time import time
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore
-from foundry_lost_receipt_demo.tool import WriteTool
+from heldstate.shadow import SQLiteEvidenceStore
+from heldstate.tool import WriteTool
 from your_app import write_order, find_confirmed_write  # your existing code
 
 # Persist these values in your job record; reuse action_id on every retry.

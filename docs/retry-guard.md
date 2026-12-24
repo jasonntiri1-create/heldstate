@@ -9,7 +9,7 @@ wrapped tool itself.
 
 Supply the same logical action ID and intent fingerprint (SHA-256 of a canonical
 action and its destination) across retries, and a distinct attempt ID each time
-the wrapper is invoked. Before a write, Foundry atomically records its claim. A
+the wrapper is invoked. Before a write, Heldstate atomically records its claim. A
 store failure stops dispatch, unlike the observe-only feature. A crash before
 dispatch leaves the action unresolved; it does not authorize an automatic retry.
 

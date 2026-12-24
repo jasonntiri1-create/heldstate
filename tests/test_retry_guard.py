@@ -5,8 +5,8 @@ import tempfile
 from threading import Event
 import unittest
 
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, RetryGuard, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore
+from heldstate.retry_guard import ReconciliationRequired, RetryGuard, VerifiedReceipt
+from heldstate.shadow import SQLiteEvidenceStore
 
 KEY = sha256(b"same immutable intent").hexdigest()
 NOW = 10.0

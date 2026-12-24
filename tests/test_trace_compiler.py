@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-MODULE = "foundry_lost_receipt_demo.compiler.trace_to_brief"
+MODULE = "heldstate.compiler.trace_to_brief"
 
 
 class TraceCompilerTests(unittest.TestCase):

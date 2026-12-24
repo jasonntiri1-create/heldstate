@@ -9,11 +9,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
-from foundry_lost_receipt_demo.handoff import BookingOutcome, BookingQueue
-from foundry_lost_receipt_demo.ledger import ActionLedger, Signal
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore, Evidence
-from foundry_lost_receipt_demo.tool import WriteTool
+from heldstate.handoff import BookingOutcome, BookingQueue
+from heldstate.ledger import ActionLedger, Signal
+from heldstate.retry_guard import ReconciliationRequired, VerifiedReceipt
+from heldstate.shadow import SQLiteEvidenceStore, Evidence
+from heldstate.tool import WriteTool
 
 CASES = """late504 missing_trace late200 stale_job duplicate_job approval_pending
 notified history_verified human_overwrite matching_values shared_slot contact_only

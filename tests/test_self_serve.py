@@ -9,9 +9,9 @@ from types import ModuleType
 import unittest
 from unittest.mock import patch
 
-from foundry_lost_receipt_demo.retry_guard import ReconciliationRequired, VerifiedReceipt
-from foundry_lost_receipt_demo.shadow import SQLiteEvidenceStore
-from foundry_lost_receipt_demo.tool import WriteTool
+from heldstate.retry_guard import ReconciliationRequired, VerifiedReceipt
+from heldstate.shadow import SQLiteEvidenceStore
+from heldstate.tool import WriteTool
 
 
 def proof(attempt="first", action="a", **kwargs):
@@ -78,7 +78,7 @@ class SelfServeTests(unittest.TestCase):
     def test_installed_replay_and_template(self):
         cwd = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as folder:
-            command = [sys.executable, "-m", "foundry_lost_receipt_demo.quickstart"]
+            command = [sys.executable, "-m", "heldstate.quickstart"]
             report = subprocess.run(command + ["replay", "--json"], cwd=folder, check=True,
                                     capture_output=True, text=True).stdout
             self.assertIn('"distinct_confirmed_deliveries": 3', report)

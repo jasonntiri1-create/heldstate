@@ -1,4 +1,4 @@
-"""Generate a standalone Foundry test pack from a redacted case JSON."""
+"""Generate a standalone Heldstate test pack from a redacted case JSON."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path

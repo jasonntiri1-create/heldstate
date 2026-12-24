@@ -6,13 +6,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from foundry_lost_receipt_demo.opendental_contract import (
+from heldstate.opendental_contract import (
     Fixture, ProbeError, TimedHTTP, fetch_bounded, run_probe, synthetic_server, validate_readback,
 )
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "opendental_synthetic_fixture.json"
-MODULE = "foundry_lost_receipt_demo.opendental_contract"
+MODULE = "heldstate.opendental_contract"
 
 
 class OpenDentalContractTests(unittest.TestCase):
@@ -103,7 +103,7 @@ class OpenDentalContractTests(unittest.TestCase):
                 self.assertEqual(caught.exception.reason_code, reason)
 
     def test_vendor_transport_targets_documented_api_prefix(self):
-        with patch("foundry_lost_receipt_demo.opendental_contract.http.client.HTTPSConnection") as https:
+        with patch("heldstate.opendental_contract.http.client.HTTPSConnection") as https:
             c = https.return_value
             c.getresponse.return_value.status = 200
             c.getresponse.return_value.read.return_value = b"[]"

@@ -4,9 +4,9 @@ from tempfile import TemporaryDirectory
 from time import time
 from uuid import uuid4
 
-from foundry_lost_receipt_demo.ledger import ActionLedger, Signal
-from foundry_lost_receipt_demo.shadow import Evidence, SQLiteEvidenceStore
-from foundry_lost_receipt_demo.tool import WriteTool
+from heldstate.ledger import ActionLedger, Signal
+from heldstate.shadow import Evidence, SQLiteEvidenceStore
+from heldstate.tool import WriteTool
 
 
 def main():

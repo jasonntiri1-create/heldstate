@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from foundry_lost_receipt_demo.shadow import (
+from heldstate.shadow import (
     Evidence,
     LANDED,
     NEEDS_RECONCILIATION,
