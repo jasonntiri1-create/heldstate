@@ -101,49 +101,54 @@ class RetryGuard:
 
         db = self.store.db
         try:
-            # No network access inside this transaction. A second worker will see
-            # the durable in-flight claim even if the first one has since exited.
-            with db:
-                db.execute("BEGIN IMMEDIATE")
-                binding, current = self._prior(action_id)
-                self._validate_binding(binding, intent_fingerprint, current)
-                all_facts = self.store.evidence_for(action_id)
-                if binding is None and all_facts:
-                    raise ReconciliationRequired(UNKNOWN, "cannot adopt evidence recorded outside the guard")
+            # Prior actions can return a receipt or hold in a read snapshot.
+            # A possible retry must recheck every predicate under the writer
+            # reservation. Never upgrade the earlier snapshot.
+            phases = ("BEGIN DEFERRED", "BEGIN IMMEDIATE") if prior else ("BEGIN IMMEDIATE",)
+            for begin in phases:
+                with db:
+                    db.execute(begin)
+                    binding, current = self._prior(action_id)
+                    self._validate_binding(binding, intent_fingerprint, current)
+                    all_facts = self.store.evidence_for(action_id)
+                    if binding is None and all_facts:
+                        raise ReconciliationRequired(UNKNOWN, "cannot adopt evidence recorded outside the guard")
 
-                as_of = self.clock()
-                result = self.verifier.assess(action_id, as_of=as_of)
-                known_deliveries = {
-                    f.delivery_id for f in all_facts
-                    if f.source == "destination" and f.signal == "landed"
-                    and f.correlation == "action_and_attempt" and f.reliable and f.delivery_id is not None
-                }
-                if result.state == LANDED:
-                    if result.distinct_deliveries != 1 or len(known_deliveries) != 1:
-                        raise ReconciliationRequired(UNKNOWN, "multiple deliveries; reconcile manually")
-                    return VerifiedReceipt(result.delivery_ids[0], result.evidence_ids)
-                if known_deliveries:
-                    raise ReconciliationRequired(UNKNOWN, "recorded delivery evidence requires reconciliation")
-                if current:
-                    if attempt_id in current:
-                        raise ReconciliationRequired(result.state, "attempt ID was already used; write not dispatched")
-                    terminal = {
-                        f.attempt_id for f in all_facts
-                        if f.source == "provider" and f.signal == "not_landed"
-                        and f.correlation == "action_and_attempt" and f.reliable and f.conclusive
-                        and not f.retrospective and f.observed_as_of is not None and f.observed_as_of <= as_of
+                    as_of = self.clock()
+                    result = self.verifier.assess(action_id, as_of=as_of)
+                    known_deliveries = {
+                        f.delivery_id for f in all_facts
+                        if f.source == "destination" and f.signal == "landed"
+                        and f.correlation == "action_and_attempt" and f.reliable and f.delivery_id is not None
                     }
-                    if result.state != NOT_LANDED or not set(current).issubset(terminal):
-                        raise ReconciliationRequired(
-                            result.state if result.state != NOT_LANDED else UNKNOWN,
-                            "previous write is not safely retryable; reconcile or hand off",
-                        )
-                if binding is None:
-                    db.execute("INSERT INTO guarded_intents VALUES (?, ?)", (action_id, intent_fingerprint))
-                db.execute(
-                    "INSERT INTO invocations(action_id, attempt_id, outcome) VALUES (?, ?, 'in_flight')",
-                    (action_id, attempt_id),
-                )
+                    if result.state == LANDED:
+                        if result.distinct_deliveries != 1 or len(known_deliveries) != 1:
+                            raise ReconciliationRequired(UNKNOWN, "multiple deliveries; reconcile manually")
+                        return VerifiedReceipt(result.delivery_ids[0], result.evidence_ids)
+                    if known_deliveries:
+                        raise ReconciliationRequired(UNKNOWN, "recorded delivery evidence requires reconciliation")
+                    if current:
+                        if attempt_id in current:
+                            raise ReconciliationRequired(result.state, "attempt ID was already used; write not dispatched")
+                        terminal = {
+                            f.attempt_id for f in all_facts
+                            if f.source == "provider" and f.signal == "not_landed"
+                            and f.correlation == "action_and_attempt" and f.reliable and f.conclusive
+                            and not f.retrospective and f.observed_as_of is not None and f.observed_as_of <= as_of
+                        }
+                        if result.state != NOT_LANDED or not set(current).issubset(terminal):
+                            raise ReconciliationRequired(
+                                result.state if result.state != NOT_LANDED else UNKNOWN,
+                                "previous write is not safely retryable; reconcile or hand off",
+                            )
+                    if begin == "BEGIN DEFERRED":
+                        continue
+                    if binding is None:
+                        db.execute("INSERT INTO guarded_intents VALUES (?, ?)", (action_id, intent_fingerprint))
+                    db.execute(
+                        "INSERT INTO invocations(action_id, attempt_id, outcome) VALUES (?, ?, 'in_flight')",
+                        (action_id, attempt_id),
+                    )
         except sqlite3.Error:
             raise ReconciliationRequired(UNKNOWN, "guard storage unavailable; write not dispatched") from None
 
