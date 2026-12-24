@@ -32,6 +32,8 @@ Expected: `PASS`, one write attempt, one commit. This runs locally; it does not 
 
 Start with [the Python example](examples/wrap_your_tool.py). The wrapper observes by default; retry protection is opt-in and requires a read-only check that can identify the original write. See the [retry protection contract](docs/retry-guard.md) for setup and limits.
 
+The [Verified Action Ledger](docs/action-ledger.md) in this checkout separates a saved record from approval, payment, notification and front-desk review. Run the [local example](examples/action_ledger.py) with the source tree on PYTHONPATH.
+
 ## Scope and evidence
 
 This public repository contains the Python wrapper contract, the loopback demo, and published evidence. The production runtime, dispatch fence, recovery workers, and receipt signer are maintained separately.
