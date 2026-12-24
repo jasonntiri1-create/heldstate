@@ -97,8 +97,8 @@ class ActionLedger:
 
     def _destination(self, key: str, attempts: set[str]) -> tuple[str, str | None]:
         now = time.time()
-        result = ShadowVerifier(self.store).assess(key, as_of=now)
         facts = self.store.evidence_for(key)
+        result = ShadowVerifier._assess_snapshot(key, now, facts, attempts)
         if not attempts or any(f.attempt_id not in attempts for f in facts):
             return UNKNOWN, None
         records = {f.delivery_id for f in facts if f.source == "destination"

@@ -335,10 +335,20 @@ class ShadowVerifier:
 
     def assess(self, action_id: str, as_of: Optional[float] = None) -> Assessment:
         action_id = _id(action_id, "action_id")
+        facts = self.store.evidence_for(action_id)
+        attempts = (row[0] for row in self.store.db.execute(
+            "SELECT attempt_id FROM invocations WHERE action_id = ?", (action_id,)
+        ))
+        return self._assess_snapshot(action_id, as_of, facts, attempts)
+
+    @staticmethod
+    def _assess_snapshot(action_id: str, as_of: Optional[float],
+                         evidence: Iterable[Evidence], invocation_ids: Iterable[str]) -> Assessment:
+        """Apply the same rules to rows already read in the caller's transaction."""
         if as_of is not None:
             as_of = _optional_number(as_of, "as_of")
         facts = [
-            item for item in self.store.evidence_for(action_id)
+            item for item in evidence
             if as_of is None or (
                 not item.retrospective
                 and item.observed_as_of is not None
@@ -364,9 +374,7 @@ class ShadowVerifier:
         queued_attempts = {item.attempt_id for item in queues}
         conflicting_attempts = (landed_attempts | queued_attempts) & rejected
         attempts = {item.attempt_id for item in correlated}
-        attempts.update(row[0] for row in self.store.db.execute(
-            "SELECT attempt_id FROM invocations WHERE action_id = ?", (action_id,)
-        ))
+        attempts.update(invocation_ids)
         if conflicting_attempts:
             state = UNKNOWN
             reason = "conflicting correlated evidence leaves state unresolved"

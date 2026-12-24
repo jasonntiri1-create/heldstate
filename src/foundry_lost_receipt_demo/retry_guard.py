@@ -115,7 +115,7 @@ class RetryGuard:
                         raise ReconciliationRequired(UNKNOWN, "cannot adopt evidence recorded outside the guard")
 
                     as_of = self.clock()
-                    result = self.verifier.assess(action_id, as_of=as_of)
+                    result = self.verifier._assess_snapshot(action_id, as_of, all_facts, current)
                     known_deliveries = {
                         f.delivery_id for f in all_facts
                         if f.source == "destination" and f.signal == "landed"
