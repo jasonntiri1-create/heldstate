@@ -14,7 +14,7 @@ An approval request commits, but its receipt never comes back. If the caller ret
 Use Python 3.10+ in a virtual environment:
 
 ```sh
-python -m pip install https://github.com/jasonntiri1-create/foundry-lost-receipt-demo/releases/download/v0.3.1/foundry_lost_receipt_demo-0.3.1-py3-none-any.whl
+python -m pip install https://github.com/jasonntiri1-create/heldstate/releases/download/v0.3.1/foundry_lost_receipt_demo-0.3.1-py3-none-any.whl
 python -m foundry_lost_receipt_demo
 ```
 

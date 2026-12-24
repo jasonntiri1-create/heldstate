@@ -7,7 +7,7 @@ A tool changes a record, but its response never comes back. Did the write fail, 
 Use Python 3.10+ and Git in a virtual environment. Install the SDK from main.
 
 ```sh
-python -m pip install git+https://github.com/jasonntiri1-create/foundry-lost-receipt-demo.git@main
+python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
 ```
 
 ### Migrating from Foundry
@@ -72,7 +72,7 @@ The [Verified Action Ledger](docs/action-ledger.md) in this checkout separates a
 
 This public repository contains the Python wrapper contract, the loopback demo, and published evidence. The production runtime, dispatch fence, recovery workers, and receipt signer are maintained separately.
 
-- [Stripe test-mode recovery results](docs/stripe-recovery-gate.md) and [the historical test diff](https://github.com/jasonntiri1-create/foundry-lost-receipt-demo/pull/8/files)
+- [Stripe test-mode recovery results](docs/stripe-recovery-gate.md) and [the historical test diff](https://github.com/jasonntiri1-create/heldstate/pull/8/files)
 - [Historical Week 4 benchmark](docs/evidence/week4-blueprint/comparison.md)
 - [Open Dental synthetic probe](docs/opendental-contract.md)
 - [Older demos and trace tools](docs/older-demos.md)

@@ -8,7 +8,7 @@ destination with real SQLite commits, not a customer integration.
 
 Use Linux with Python 3.10+ and venv/ensurepip, Git, and permission to
 create Linux user and network namespaces. On a connected machine,
-download the [v0.5.1 wheel](https://github.com/jasonntiri1-create/foundry-lost-receipt-demo/releases/tag/v0.5.1)
+download the [v0.5.1 wheel](https://github.com/jasonntiri1-create/heldstate/releases/tag/v0.5.1)
 into a wheelhouse. Copy the wheelhouse and this checkout inside the
 boundary using your approved transfer process. There are no declared
 third-party runtime dependencies. From the checkout root, run:
