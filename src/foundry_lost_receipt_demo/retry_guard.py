@@ -79,11 +79,13 @@ class RetryGuard:
             raise ValueError("stable action and attempt IDs are required")
         if not isinstance(intent_fingerprint, str) or not re.fullmatch(r"[a-f0-9]{64}", intent_fingerprint):
             raise ValueError("intent_fingerprint must be a lowercase SHA-256 hex digest")
-        try:
-            binding, prior = self._prior(action_id)
-            self._validate_binding(binding, intent_fingerprint, prior)
-        except sqlite3.Error:
-            raise ReconciliationRequired(UNKNOWN, "guard storage unavailable; write not dispatched") from None
+        prior = ()
+        if readback is not None:
+            try:
+                binding, prior = self._prior(action_id)
+                self._validate_binding(binding, intent_fingerprint, prior)
+            except sqlite3.Error:
+                raise ReconciliationRequired(UNKNOWN, "guard storage unavailable; write not dispatched") from None
 
         if prior and readback is not None:
             try:
@@ -104,7 +106,9 @@ class RetryGuard:
             # Prior actions can return a receipt or hold in a read snapshot.
             # A possible retry must recheck every predicate under the writer
             # reservation. Never upgrade the earlier snapshot.
-            phases = ("BEGIN DEFERRED", "BEGIN IMMEDIATE") if prior else ("BEGIN IMMEDIATE",)
+            phases = ("BEGIN IMMEDIATE",)
+            if prior or readback is None:
+                phases = ("BEGIN DEFERRED", *phases)
             for begin in phases:
                 with db:
                     db.execute(begin)

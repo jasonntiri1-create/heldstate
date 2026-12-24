@@ -41,7 +41,7 @@ class WriteTool:
             raise ValueError("protection requires an intent_fingerprint")
         return self.protection.invoke(
             action_id, attempt_id, intent_fingerprint, lambda: self.write(**tool_args),
-            readback=lambda prior: self._proof(action_id, prior),
+            readback=(lambda prior: self._proof(action_id, prior)) if self.readback is not None else None,
         )
 
     def check(self, action_id: str, *, refresh: bool = True,
