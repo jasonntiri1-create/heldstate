@@ -1,0 +1,16 @@
+{
+  "waves": 20,
+  "workers_per_wave": 4,
+  "attempts": 80,
+  "dest_writes": 20,
+  "peak": 4,
+  "native_writes": 20,
+  "blind_writes": 80,
+  "p99_ms": 57.04939999850467,
+  "extra_writes": 0,
+  "false_confirms": 0,
+  "p50_ms": 25.15240000502672,
+  "p95_ms": 43.011700006900355,
+  "held_unproven": 60,
+  "committed_response_lost": 20
+}
