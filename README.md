@@ -62,6 +62,33 @@ python -m heldstate.mock_server -- python -m heldstate.example reconcile
 
 Expected: `PASS`, one write attempt, one commit. This runs locally. It does not connect to Salesforce or Open Dental.
 
+### Run the same check with Java 21
+
+From the repository root, with Heldstate installed and JDK 21 on your path, run
+the [Java client](examples/ApprovalRecovery.java) directly from source. It uses
+only the JDK HTTP client.
+
+```sh
+python -m heldstate.mock_server -- java examples/ApprovalRecovery.java
+```
+
+After the mock drops the response to the first `POST`, the client reads
+`GET /approvals/2` and prints the result. One pending request means the mock
+saved the request. Approval itself is still pending. The mock checks the trace
+and reports `RECONCILED` with one attempt and one commit.
+
+For comparison, append either argument to the command above. Both runs
+deliberately fail the check and exit with status 1.
+
+| Argument | Second request | Attempts | Commits | Reason |
+| --- | --- | --- | --- | --- |
+| `blind` | Repeat the write with the same key | 2 | 1 | `DUPLICATE_ATTEMPT` |
+| `new-key` | Repeat the write with a different key | 2 | 2 | `DUPLICATE_COMMIT` |
+
+Each run starts with an empty mock. For a real provider, a count alone cannot
+identify your write. [Match the exact operation](docs/retry-guard.md) before
+deciding whether a retry is safe.
+
 ## Wrap your own tool
 
 Start with [the Python example](examples/wrap_your_tool.py). The wrapper observes by default. Retry protection is opt-in and requires a read-only check that can identify the original write. See the [retry protection contract](docs/retry-guard.md) for setup and limits.
