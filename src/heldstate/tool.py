@@ -3,7 +3,7 @@ from dataclasses import asdict, replace
 from time import time
 from typing import Any, Callable
 
-from .retry_guard import Readback, RetryGuard
+from .retry_guard import Readback, RetryDecision, RetryGuard
 from .shadow import Assessment, Evidence, NOT_LANDED, ShadowObserver, ShadowVerifier, SQLiteEvidenceStore, UNKNOWN, NEEDS_RECONCILIATION
 
 DIDNT_LAND = "DIDNT_LAND"
@@ -43,6 +43,14 @@ class WriteTool:
             action_id, attempt_id, intent_fingerprint, lambda: self.write(**tool_args),
             readback=(lambda prior: self._proof(action_id, prior)) if self.readback is not None else None,
         )
+
+    def decide(self, action_id: str, *, intent_fingerprint: str,
+               refresh: bool = True) -> RetryDecision:
+        """Inspect delivery only. A positive retry decision never authorizes a raw send."""
+        if self.protection is None:
+            return RetryDecision(action_id, UNKNOWN, "guard disabled", "RECONCILE")
+        return self.protection.decide(action_id, intent_fingerprint,
+                                      readback=self.readback if refresh else None)
 
     def check(self, action_id: str, *, refresh: bool = True,
               as_of: float | None = None) -> Assessment:
