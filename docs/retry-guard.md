@@ -32,6 +32,60 @@ The first tool result or exception still reaches the caller unchanged. On the
 next attempted retry the decision is based on independent, correlated evidence.
 A later readback does not change the recorded historical knowledge.
 
+## Delivery decisions for MCP and workflow hosts
+
+The guard already commits an in-flight claim before dispatch, preserves the
+first result or exception, checks the immutable intent and rechecks evidence
+under a writer reservation before another send. A crash before sending,
+during a remote request or after a commit but before local acknowledgment
+can leave identical local state. The observer and WriteTool.check report
+evidence only. Never route a retry from DIDNT_LAND or an exception alone.
+
+For a guarded tool, inspect an existing business operation without claiming
+an attempt. See the [runnable example](../examples/action_ledger.py).
+
+```python
+from dataclasses import asdict
+
+decision = tool.decide(action_id, intent_fingerprint=fingerprint)
+payload = asdict(decision)  # for an authorized host with opaque IDs
+```
+
+The default refresh calls the configured read-only adapter and can persist
+evidence locally. Use refresh=False for stored evidence only. RetryGuard.decide
+accepts an optional readback directly. Neither method dispatches. Route on
+status and next_action. Treat reason as diagnostic text.
+
+| status | next_action | Meaning |
+| --- | --- | --- |
+| CONFIRMED | USE_RECEIPT | One independently verified destination delivery. Use receipt.delivery_id. |
+| SAFE_TO_RETRY | RETRY_THROUGH_GUARD | Reliable, timely terminal proof excludes completion of every prior attempt. Invoke through the same guard with a fresh attempt ID. |
+| UNKNOWN | RECONCILE | Hold this operation. Check authoritative evidence or arrange review. Independent items can proceed. |
+
+A decision is a snapshot. Another worker can claim a retry immediately.
+Only invoke rechecks under lock. Missing attempts and disabled protection
+return UNKNOWN. A first authorized operation starts through guarded invoke.
+Invalid argument formats can raise validation errors. Never send on errors.
+
+Persist the tenant-scoped business key before first dispatch, for example
+ActionLedger.key(tenant_uuid, operation_uuid). Thread it through job restarts,
+tool exceptions, delayed redelivery and fallback. Never substitute an MCP
+request ID or worker lease. Preserve the fingerprint across attempts. A
+changed destination or payload needs reconciliation and separate approval.
+A fallback outside this guard, a hidden transport retry or another database
+can bypass protection. The host must enforce routing and tenant access.
+
+A socket close, expired lease, missing queued task, empty lookup, matching
+amount or reference prefix cannot prove delivery or definitive absence.
+Adapters must suppress ambiguous matches and authenticate provider evidence.
+Facts referencing attempts outside the guarded operation now cause a hold,
+including facts inserted directly into the shared evidence store.
+
+CONFIRMED covers delivery only. Consult the [ledger](action-ledger.md) for
+separate approval, payment and notification facts. UNKNOWN alone never
+enqueues a booking. Only the trusted host can classify an unconfirmed
+booking. A pending or acknowledged handoff never proves caller notification.
+
 ## Optional local voice booking handoff
 
 Run `python examples/booking_handoff.py` with this checkout's `src` on

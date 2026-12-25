@@ -29,7 +29,8 @@ def main():
             tool.invoke(key, "first", intent_fingerprint="a" * 64)
         except TimeoutError:
             print("After timeout:", ledger.read(tenant, action).destination)
-        tool.check(key)
+        decision = tool.decide(key, intent_fingerprint="a" * 64)
+        print("Delivery:", decision.status, decision.next_action)
         # Synthetic independent approval and billing observations.
         for signal in (Signal.APPROVAL_PENDING, Signal.PAYMENT_PENDING):
             ledger.append(tenant, action, proof_id=uuid4(), signal=signal, revision=1)
