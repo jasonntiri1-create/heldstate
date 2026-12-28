@@ -103,3 +103,9 @@ This public repository contains the Python wrapper contract, the loopback demo, 
 - [Historical Week 4 benchmark](docs/evidence/week4-blueprint/comparison.md)
 - [Open Dental synthetic probe](docs/opendental-contract.md)
 - [Older demos and trace tools](docs/older-demos.md)
+
+## License
+
+The public Heldstate SDK, examples, and original associated documentation in this repository are available under the [MIT License](LICENSE). Reza Rahmani's Java 21 contribution is included with his [explicit consent](https://github.com/jasonntiri1-create/heldstate/pull/12#issuecomment-8163336657); contributor attribution remains in the commit history. Third-party material retains its applicable rights and notices. The separately maintained production runtime, recovery workers, dispatch fence, and receipt signer are not part of this license grant.
+
+Contributions to lightweight SDK examples in TypeScript, Go, or Rust are welcome. Please open a pull request for code you have the right to contribute under MIT.
