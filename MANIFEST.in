@@ -7,3 +7,6 @@ include examples/action_ledger.py
 include docs/action-ledger.md
 include docs/v0.7-scope.md
 include docs/retry-guard.md
+
+include examples/hardened_integrity.py
+include docs/integrity.md
