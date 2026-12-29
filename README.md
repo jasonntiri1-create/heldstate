@@ -121,3 +121,7 @@ This public repository contains the Python wrapper contract, the loopback demo, 
 The public Heldstate SDK, examples, and original associated documentation in this repository are available under the [MIT License](LICENSE). Reza Rahmani's Java 21 contribution is included with his [explicit consent](https://github.com/jasonntiri1-create/heldstate/pull/12#issuecomment-8163336657); contributor attribution remains in the commit history. Third-party material retains its applicable rights and notices. The separately maintained production runtime, recovery workers, dispatch fence, and receipt signer are not part of this license grant.
 
 Contributions to lightweight SDK examples in TypeScript, Go, or Rust are welcome. Please follow the [contribution guidelines](CONTRIBUTING.md) and sign off your commits before opening a pull request.
+
+## Hardened integrity boundary (experimental)
+
+For host-controlled writes requiring signed authorization, authenticated readback and an independently durable dispatch checkpoint, see [the hardened integrity contract](docs/integrity.md). Legacy guard and observer APIs are unchanged; adoption requires explicit enrollment and an independent authority.
