@@ -7,10 +7,10 @@ A tool changes a record, but its response never comes back. Did the write fail, 
 Use Python 3.10+ in a virtual environment. Install the published SDK from PyPI.
 
 ```sh
-python -m pip install heldstate==0.7.0
+python -m pip install heldstate==0.8.0
 ```
 
-Published on [PyPI](https://pypi.org/project/heldstate/0.7.0/). For the latest source checkout, the GitHub installation remains available:
+Published on [PyPI](https://pypi.org/project/heldstate/0.8.0/). For the latest source checkout, the GitHub installation remains available:
 
 ```sh
 python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
@@ -125,3 +125,5 @@ Contributions to lightweight SDK examples in TypeScript, Go, or Rust are welcome
 ## Hardened integrity boundary (experimental)
 
 For host-controlled writes requiring signed authorization, authenticated readback and an independently durable dispatch checkpoint, see [the hardened integrity contract](docs/integrity.md). Legacy guard and observer APIs are unchanged; adoption requires explicit enrollment and an independent authority.
+
+Run the [synthetic hardened recovery](examples/hardened_integrity.py) with `python examples/hardened_integrity.py` after installing the SDK. It uses two separate local files for demonstration, not independently hosted production authority storage.
