@@ -149,3 +149,94 @@ def test_provider_rejection_requires_reliable_complete_proof(tmp_path):
             assert ledger.read(tenant, action).destination == expected
         store.record_invocation_start(key, "two")
         assert ledger.read(tenant, action).destination == "UNKNOWN"
+
+
+
+def test_transaction_timeline_is_redacted_read_only_and_survives_restart(tmp_path):
+    import json
+    path = tmp_path / "timeline.db"
+    tenant, action = uuid4(), uuid4()
+    key = ActionLedger.key(tenant, action)
+    sent = []
+    def write():
+        sent.append("record_42")
+        raise TimeoutError("private@example.org")
+    def lookup(attempts):
+        return [Evidence("opaque_evidence", key, attempts[0], "destination", "landed",
+                         delivery_id=sent[0], observed_as_of=1, reliable=True)]
+    with SQLiteEvidenceStore(path) as store:
+        ledger = ActionLedger(store)
+        tool = WriteTool(store, write, guard=True, readback=lookup)
+        with pytest.raises(TimeoutError):
+            tool.invoke(key, "private_attempt", intent_fingerprint="a" * 64)
+        before = ledger.timeline(tenant, action)
+        assert before.destination == "UNKNOWN"
+        assert before.attempts[0].outcome == "TIMEOUT"
+        assert before.destination_observations == ()
+        decision = tool.decide(key, intent_fingerprint="a" * 64)
+        assert decision.status == "CONFIRMED"
+        for signal in (Signal.APPROVAL_PENDING, Signal.PAYMENT_PENDING):
+            ledger.append(tenant, action, proof_id=uuid4(), signal=signal, revision=1)
+        changes = store.db.total_changes
+        timeline = ledger.timeline(tenant, action)
+        assert store.db.total_changes == changes and sent == ["record_42"]
+        assert timeline.destination == "LANDED"
+        assert timeline.acceptance == timeline.payment == "PENDING"
+        assert timeline.notification == timeline.handoff == "UNKNOWN"
+        assert len(timeline.attempts) == 1
+        assert timeline.destination_observations[0].attempt_ordinal == 1
+        assert timeline.destination_observations[0].correlated
+        export = json.dumps(timeline.to_dict())
+        for secret in (str(tenant), str(action), "opaque_evidence", "private_attempt",
+                       "record_42", "private@example.org"):
+            assert secret not in export
+    with SQLiteEvidenceStore(path) as store:
+        ledger = ActionLedger(store)
+        assert ledger.timeline(tenant, action) == timeline
+        other = ledger.timeline(uuid4(), action)
+        assert other.attempts == other.destination_observations == other.business_observations == ()
+        assert other.destination == other.payment == "UNKNOWN"
+
+
+def test_timeline_preserves_conflict_retrospective_and_missing_timing():
+    with SQLiteEvidenceStore() as store:
+        ledger = ActionLedger(store)
+        tenant, action = uuid4(), uuid4()
+        key = ledger.key(tenant, action)
+        store.record_invocation_start(key, "attempt")
+        # A descriptive provider event timestamp is not observation timing.
+        store.add_evidence(Evidence("e1", key, "attempt", "destination", "landed",
+                                    delivery_id="record", event_time=123, reliable=True,
+                                    retrospective=True))
+        for signal in (Signal.PAID, Signal.PAYMENT_FAILED, Signal.PAYMENT_PENDING):
+            rev = 1 if signal is Signal.PAYMENT_PENDING else 2
+            ledger.append(tenant, action, proof_id=uuid4(), signal=signal, revision=rev)
+        timeline = ledger.timeline(tenant, action)
+        assert timeline.attempts[0].outcome == "IN_FLIGHT"
+        assert timeline.destination == timeline.payment == "UNKNOWN"
+        evidence, = timeline.destination_observations
+        assert evidence.retrospective and evidence.observed_as_of is None
+        assert evidence.event_time == 123
+        assert [p.revision for p in timeline.business_observations] == [2, 2, 1]
+        assert [p.state for p in timeline.business_observations] == ["PAID", "FAILED", "PENDING"]
+        assert [p.ordinal for p in timeline.business_observations] == [1, 2, 3]
+        assert all(p.recorded_at_utc for p in timeline.business_observations)
+
+
+def test_timeline_does_not_upgrade_unknown_correlation():
+    with SQLiteEvidenceStore() as store:
+        ledger = ActionLedger(store)
+        tenant, action = uuid4(), uuid4()
+        key = ActionLedger.key(tenant, action)
+        store.record_invocation_start(key, "attempt")
+        store.add_evidence(Evidence("unrelated", key, "other", "destination", "landed",
+                                    delivery_id="record", observed_as_of=1, reliable=True))
+        timeline = ledger.timeline(tenant, action)
+        assert timeline.destination == "UNKNOWN"
+        evidence, = timeline.destination_observations
+        assert evidence.attempt_ordinal is None and not evidence.correlated
+        store.db.execute("BEGIN")
+        with pytest.raises(RuntimeError):
+            ledger.timeline(tenant, action)
+        assert store.db.in_transaction
+        store.db.rollback()

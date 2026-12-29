@@ -1,12 +1,12 @@
 """Opt-in, local Verified Action Ledger. Reads never invoke a tool or adapter."""
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import Enum
 import re
 import time
 from uuid import UUID
 
 from .handoff import _opaque
-from .shadow import LANDED, NOT_LANDED, UNKNOWN, SQLiteEvidenceStore, ShadowVerifier
+from .shadow import Evidence, LANDED, NOT_LANDED, UNKNOWN, SQLiteEvidenceStore, ShadowVerifier
 
 
 class Signal(Enum):
@@ -40,6 +40,60 @@ class ActionCard:
     notification: str
     handoff: str
     history: tuple[Proof, ...]
+
+
+@dataclass(frozen=True)
+class AttemptObservation:
+    """Invocation ordinal and latest execution outcome, not proof of dispatch."""
+    ordinal: int
+    outcome: str
+
+
+@dataclass(frozen=True)
+class DestinationObservation:
+    """One stored observation; its signal is not necessarily a verified outcome."""
+    ordinal: int
+    attempt_ordinal: int | None
+    source: str
+    signal: str
+    correlated: bool
+    reliable: bool
+    conclusive: bool
+    retrospective: bool
+    observed_as_of: float | None
+    event_time: float | None
+
+
+@dataclass(frozen=True)
+class BusinessObservation:
+    """One independently supplied business proof in local ingestion order."""
+    ordinal: int
+    stage: str
+    state: str
+    revision: int
+    recorded_at_utc: str
+
+
+@dataclass(frozen=True)
+class TransactionTimeline:
+    """Redacted, local evidence view with separate ordered observation lanes.
+
+    No global event order is asserted: invocation timestamps are not persisted,
+    source timestamps are descriptive, and business timestamps show ingestion.
+    The summary uses the ledger's existing evidence interpretation.
+    """
+    destination: str
+    acceptance: str
+    payment: str
+    notification: str
+    handoff: str
+    attempts: tuple[AttemptObservation, ...]
+    destination_observations: tuple[DestinationObservation, ...]
+    business_observations: tuple[BusinessObservation, ...]
+
+    def to_dict(self) -> dict:
+        """Serializable summary and evidence lanes; no action/record/proof IDs."""
+        return asdict(self)
 
 
 def _latest(history: tuple[Proof, ...], axis: str) -> str:
@@ -95,9 +149,9 @@ class ActionLedger:
                     raise ValueError("conflicting proof replay")
             return bool(inserted)
 
-    def _destination(self, key: str, attempts: set[str]) -> tuple[str, str | None]:
+    def _destination(self, key: str, attempts: set[str],
+                     facts: list[Evidence]) -> tuple[str, str | None]:
         now = time.time()
-        facts = self.store.evidence_for(key)
         result = ShadowVerifier._assess_snapshot(key, now, facts, attempts)
         if not attempts or any(f.attempt_id not in attempts for f in facts):
             return UNKNOWN, None
@@ -120,6 +174,35 @@ class ActionLedger:
 
     def read(self, tenant_id: UUID, action_id: UUID) -> ActionCard:
         """Read one consistent local snapshot. No refresh, dispatch or queue insert."""
+        return self._snapshot(tenant_id, action_id)[0]
+
+    def timeline(self, tenant_id: UUID, action_id: UUID) -> TransactionTimeline:
+        """Project current state and stored evidence from one local snapshot.
+
+        This observer does not refresh adapters, authorize retry, or write.
+        Ordinals are local to each lane, not a reconstructed global chronology.
+        """
+        card, rows, facts = self._snapshot(tenant_id, action_id)
+        ordinals = {row[0]: i for i, row in enumerate(rows, 1)}
+        return TransactionTimeline(
+            card.destination, card.acceptance, card.payment,
+            card.notification, card.handoff,
+            tuple(AttemptObservation(i, outcome)
+                  for i, outcome in enumerate(card.attempts, 1)),
+            tuple(DestinationObservation(
+                i, ordinals.get(f.attempt_id), f.source, f.signal,
+                f.correlation == "action_and_attempt" and f.attempt_id in ordinals,
+                f.reliable, f.conclusive, f.retrospective, f.observed_as_of,
+                f.event_time,
+            ) for i, f in enumerate(facts, 1)),
+            tuple(BusinessObservation(
+                i, proof.signal.value[0], proof.signal.value[1],
+                proof.revision, proof.recorded_at,
+            ) for i, proof in enumerate(card.history, 1)),
+        )
+
+    def _snapshot(self, tenant_id: UUID, action_id: UUID):
+        """Read the card and its inputs together under one SQLite snapshot."""
         key = self.key(tenant_id, action_id)
         db = self.store.db
         if db.in_transaction:
@@ -134,7 +217,8 @@ class ActionLedger:
                 "TIMEOUT" if error == "builtins.TimeoutError" and outcome == "raised"
                 else outcome.upper() for _, outcome, error in rows
             )
-            destination, record = self._destination(key, {row[0] for row in rows})
+            facts = self.store.evidence_for(key)
+            destination, record = self._destination(key, {row[0] for row in rows}, facts)
             history = tuple(
                 Proof(UUID(ref), Signal[name], revision, recorded)
                 for ref, name, revision, recorded in db.execute("""
@@ -151,6 +235,7 @@ class ActionLedger:
                 """, (str(tenant_id), str(action_id))).fetchone()
                 if row:
                     handoff = "ACKNOWLEDGED" if row[0] else "PENDING"
-            return ActionCard(key, attempts, destination, record,
+            card = ActionCard(key, attempts, destination, record,
                               _latest(history, "acceptance"), _latest(history, "payment"),
                               _latest(history, "notification"), handoff, history)
+            return card, rows, facts

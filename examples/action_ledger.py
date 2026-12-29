@@ -1,4 +1,5 @@
 """Local lost-response example with independent pending business facts."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import time
@@ -38,6 +39,8 @@ def main():
         print("Execution:", card.attempts, "Destination:", card.destination, card.record_id)
         print("Approval:", card.acceptance, "Payment:", card.payment,
               "Notification:", card.notification, "Handoff:", card.handoff)
+        print("Transaction timeline (local synthetic evidence):")
+        print(json.dumps(ledger.timeline(tenant, action).to_dict(), indent=2))
 
 
 if __name__ == "__main__":

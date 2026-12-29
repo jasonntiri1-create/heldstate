@@ -58,3 +58,35 @@ other formats. Syntax cannot guarantee redaction. Never pass personal data,
 credentials, bodies or exception messages as identifiers. The exact record
 ID is excluded from repr but available to authorized readers and serializers.
 Restrict database, backups and exports accordingly.
+
+## Transaction timeline (v0.7)
+
+`ledger.timeline(tenant, action).to_dict()` produces a JSON-serializable
+local summary of the same evidence snapshot as the card:
+
+- Current destination, acceptance, payment, notification and handoff states.
+- Invocation lane: ordinal and most recent execution outcome. A timeout or
+  in-flight invocation is not evidence of a failed write.
+- Destination observation lane: receipt/readback, queue and provider signals
+  in local insertion order, with correlation quality, reliability,
+  conclusiveness, retrospective flag, source event time and observation time.
+  A signal is not a verified destination state; use the summary for that.
+- Business observation lane: stage, state, source revision and UTC ingestion
+  time. Delayed and conflicting observations remain visible. The summary
+  still uses the existing highest-revision and conflict rules.
+
+Ordinals are local to each lane. Historic invocation rows have no timestamp,
+and an observation's source event time is not the time evidence became
+available. The view does not invent an absolute chronological ordering.
+Unknown timing remains null. Independently verified destination, acceptance,
+payment and notification remain separate. The timeline works with the existing
+database schema and never refreshes adapters, dispatches, adds queue entries
+or approves retries.
+
+The export excludes action, tenant, attempt, evidence and destination record
+IDs, raw exception text, payloads and credentials. Timestamps and workflow
+state may still be sensitive: restrict access and exports to authorized
+operators. It is a local diagnostic view, not a signed audit trail, generic
+connector, production deployment or proof of payload integrity. Use the
+existing card and trusted adapter correlation contract for authorized exact
+record identification.
