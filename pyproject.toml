@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,6 +9,14 @@ description = "Local verification and opt-in retry protection for write-capable 
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.urls]
+Homepage = "https://heldstate.dev"
+Repository = "https://github.com/jasonntiri1-create/heldstate"
+Issues = "https://github.com/jasonntiri1-create/heldstate/issues"
+Documentation = "https://heldstate.dev/#quickstart"
 
 [tool.setuptools.packages.find]
 where = ["src"]
