@@ -16,7 +16,7 @@ license-files = ["LICENSE"]
 Homepage = "https://heldstate.dev"
 Repository = "https://github.com/jasonntiri1-create/heldstate"
 Issues = "https://github.com/jasonntiri1-create/heldstate/issues"
-Documentation = "https://heldstate.dev/quickstart"
+Documentation = "https://heldstate.dev/#quickstart"
 
 [tool.setuptools.packages.find]
 where = ["src"]
