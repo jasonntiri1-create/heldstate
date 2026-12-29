@@ -7,6 +7,12 @@ A tool changes a record, but its response never comes back. Did the write fail, 
 Use Python 3.10+ and Git in a virtual environment. Install the SDK from main.
 
 ```sh
+python -m pip install heldstate==0.7.0
+`
+
+Published on [PyPI](https://pypi.org/project/heldstate/0.7.0/). For the latest source checkout, the GitHub installation remains available:
+
+`sh
 python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
 ```
 
