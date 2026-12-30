@@ -4,18 +4,34 @@ Help stop AI agents from double-charging cards, double-booking appointments, and
 
 When an API response disappears, Heldstate records the original operation and independently checks the destination before an opt-in retry guard allows another write. Without reliable proof, the outcome stays `UNKNOWN`; observe-only is the default.
 
-## 1. Install
+## Developers: try it locally
 
-Use Python 3.10+ in a virtual environment. Install the published SDK from PyPI.
+The developer CLI preview makes local evaluation a single command. Install
+from GitHub main in a virtual environment (requires Git) and run:
+
+```sh
+python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
+heldstate demo
+```
+
+No cloud account or external API credentials are needed. The demo uses the
+existing synthetic loopback recovery test. Explore the [developer guide](docs/developer-tools.md)
+for incident replay, a Python adapter template, and read-only inspection of a
+local timeline export. The console command is not part of the tagged v0.9.0
+release. The existing Python APIs remain unchanged.
+
+## 1. Install the released SDK
+
+Use Python 3.10+ in a virtual environment. Check availability of the tagged release on PyPI before installing:
 
 ```sh
 python -m pip install heldstate==0.9.0
 ```
 
-Release on [PyPI](https://pypi.org/project/heldstate/0.9.0/). For the latest source checkout, the GitHub installation remains available:
+If the v0.9.0 PyPI release is not yet available, install the exact tagged SDK from GitHub:
 
 ```sh
-python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
+python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@v0.9.0
 ```
 
 ### Migrating from Foundry
