@@ -97,23 +97,26 @@ class AgentWrite:
         def send():
             return self.write(action_id, attempt_id, frozen)
 
+        def unavailable_before_dispatch():
+            # Preserve observe-only dispatch if storage initialization fails.
+            # This helper must never be used after invoke() has been entered.
+            if not self.guard:
+                try:
+                    send()
+                except (TimeoutError, ConnectionError):
+                    pass
+            return asdict(RetryDecision(action_id, "UNKNOWN", "evidence store unavailable", "RECONCILE"))
+
         try:
             store = SQLiteEvidenceStore(self.path)
         except sqlite3.Error:
-            if self.guard:
-                return asdict(RetryDecision(action_id, "UNKNOWN", "evidence store unavailable", "RECONCILE"))
-            # Preserve observe-only dispatch if the store cannot even open.
-            try:
-                send()
-            except (TimeoutError, ConnectionError):
-                pass
-            return asdict(RetryDecision(action_id, "UNKNOWN", "observe-only; store unavailable", "RECONCILE"))
+            return unavailable_before_dispatch()
 
         with store:
             try:
                 tool = self._tool(store, action_id, send)
             except sqlite3.Error:
-                return asdict(RetryDecision(action_id, 'UNKNOWN', 'guard initialization failed', 'RECONCILE'))
+                return unavailable_before_dispatch()
             try:
                 tool.invoke(action_id, attempt_id, intent_fingerprint=fingerprint)
             except (TimeoutError, ConnectionError):
@@ -122,7 +125,11 @@ class AgentWrite:
             except ReconciliationRequired:
                 # Do not turn a guard refusal into permission to dispatch.
                 pass
-            outcome = asdict(tool.decide(action_id, intent_fingerprint=fingerprint))
+            try:
+                outcome = asdict(tool.decide(action_id, intent_fingerprint=fingerprint))
+            except (sqlite3.Error, ReconciliationRequired):
+                # The provider may have committed. Never invoke send here.
+                return asdict(RetryDecision(action_id, "UNKNOWN", "verification unavailable", "RECONCILE"))
             if not self.guard:
                 # Advisory evidence only; never advertise retry permission.
                 try:

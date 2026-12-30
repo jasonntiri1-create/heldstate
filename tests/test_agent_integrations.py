@@ -129,3 +129,33 @@ def test_observe_only_advisory_readback_never_authorizes_retry(tmp_path):
     assert outcome["observed_state"] == "LANDED"
     assert outcome["status"] == "UNKNOWN" and outcome["receipt"] is None
     assert len(calls) == 2
+
+def test_constructor_and_post_dispatch_storage_errors(tmp_path, monkeypatch):
+    import sqlite3
+    from heldstate.tool import WriteTool
+    calls = []
+    def write(*args):
+        calls.append(args)
+    def unavailable(*args, **kwargs):
+        raise sqlite3.OperationalError("unavailable")
+    adapter = AgentWrite(tmp_path / "db", "invoice", write)
+    guard = AgentWrite(tmp_path / "guard.db", "invoice", write,
+                       readback=lambda *_: (), guard=True)
+    with monkeypatch.context() as patch:
+        patch.setattr(AgentWrite, "_tool", unavailable)
+        assert adapter.invoke(KEY, ARGS)["status"] == "UNKNOWN"
+        assert len(calls) == 1
+        assert guard.invoke(KEY, ARGS)["status"] == "UNKNOWN"
+        assert len(calls) == 1
+    with monkeypatch.context() as patch:
+        patch.setattr(WriteTool, "decide", unavailable)
+        assert guard.invoke(KEY, ARGS)["status"] == "UNKNOWN"
+        assert len(calls) == 2
+        assert guard.invoke(KEY, ARGS)["status"] == "UNKNOWN"
+        assert len(calls) == 2
+    with monkeypatch.context() as patch:
+        patch.setattr(WriteTool, "check", unavailable)
+        outcome = adapter.invoke(KEY, ARGS)
+        assert outcome["observed_state"] == "UNKNOWN"
+        assert outcome["status"] == "UNKNOWN"
+        assert len(calls) == 3
