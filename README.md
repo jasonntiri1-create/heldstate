@@ -68,6 +68,13 @@ python -m heldstate.mock_server -- python -m heldstate.example reconcile
 
 Expected: `PASS`, one write attempt, one commit. This runs locally. It does not connect to Salesforce or Open Dental.
 
+### Interactive invoice recovery walkthrough
+
+[Explore the invoice recovery example](examples/invoice-recovery/README.md).
+It maps the same lost-response boundary to creating a fictional invoice,
+and illustrates blind retry, verified recovery, and an unresolved readback.
+It is a presentation, not a live provider integration or a new benchmark.
+
 ### Run the same check with Java 21
 
 From the repository root, with Heldstate installed and JDK 21 on your path, run
