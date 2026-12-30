@@ -18,5 +18,7 @@ jobs:
       - name: Test MCP and LangGraph adapters
         run: |
           python -m pip install 'pytest==9.0.2' -e '.[integrations]'
-          python -m pytest -q tests/test_agent_integrations.py
+          python -m pytest -q tests/test_agent_integrations.py tests/test_developer_cli.py tests/test_self_serve.py
           python examples/langgraph_write.py
+          heldstate --version
+          heldstate demo
