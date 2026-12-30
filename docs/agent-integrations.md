@@ -1,10 +1,9 @@
-# Agent framework adapters (source preview)
+# Agent framework adapters
 
 The synchronous `AgentWrite` adapter is a thin binding over the existing `WriteTool`.
 It works with FastMCP tool functions and LangGraph StateGraph nodes without making
-either framework a mandatory SDK dependency. Install from a checkout with
-`python -m pip install -e ".[integrations]"`. The already-published 0.8.0 wheel
-does not contain this adapter.
+either framework a mandatory SDK dependency. Install v0.9.0 with `python -m pip install "heldstate[integrations]==0.9.0"`
+or from a checkout with `python -m pip install -e ".[integrations]"`.
 
 ## Host responsibilities
 

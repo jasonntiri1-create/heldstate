@@ -9,10 +9,10 @@ When an API response disappears, Heldstate records the original operation and in
 Use Python 3.10+ in a virtual environment. Install the published SDK from PyPI.
 
 ```sh
-python -m pip install heldstate==0.8.0
+python -m pip install heldstate==0.9.0
 ```
 
-Published on [PyPI](https://pypi.org/project/heldstate/0.8.0/). For the latest source checkout, the GitHub installation remains available:
+Release on [PyPI](https://pypi.org/project/heldstate/0.9.0/). For the latest source checkout, the GitHub installation remains available:
 
 ```sh
 python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
@@ -39,12 +39,12 @@ payment, acceptance and notification. It does not infer missing timestamps
 or report a timeout as a failed write. See the
 [diagnostic export contract](docs/action-ledger.md#transaction-timeline-v07).
 
-## MCP and LangGraph integrations (source preview)
+## MCP and LangGraph integrations
 
-Install the optional framework dependencies from this checkout; these adapters are not in the published 0.8.0 wheel.
+Install Heldstate v0.9.0 with its optional framework dependencies. For a source checkout, use `python -m pip install -e ".[integrations]"`.
 
 ```sh
-python -m pip install -e ".[integrations]"
+python -m pip install "heldstate[integrations]==0.9.0"
 ```
 
 Bind a trusted host's write and read-only destination adapter:

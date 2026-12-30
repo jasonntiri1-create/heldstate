@@ -10,3 +10,8 @@ include docs/retry-guard.md
 
 include examples/hardened_integrity.py
 include docs/integrity.md
+
+include examples/mcp_write.py
+include examples/langgraph_write.py
+include docs/agent-integrations.md
+include docs/v0.9-release.md
