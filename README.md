@@ -1,6 +1,8 @@
-# Heldstate: verify a write after a timeout
+# Heldstate: transaction integrity for AI agents
 
-A tool changes a record, but its response never comes back. Did the write fail, or did it save and lose the response? Heldstate records the attempt and checks the destination before a retry. If the evidence is incomplete, it reports `UNKNOWN`.
+Help stop AI agents from double-charging cards, double-booking appointments, and falsely confirming transactions.
+
+When an API response disappears, Heldstate records the original operation and independently checks the destination before an opt-in retry guard allows another write. Without reliable proof, the outcome stays `UNKNOWN`; observe-only is the default.
 
 ## 1. Install
 
@@ -25,6 +27,41 @@ Existing evidence schema identifiers remain compatible. Historical wheels
 retain their original namespace. The [older demos](docs/older-demos.md) and
 [restricted shadow example](examples/restricted_shadow/) use pinned older versions.
 
+## Wrap your own tool
+
+Start with [the Python example](examples/wrap_your_tool.py). The wrapper observes by default. Retry protection is opt-in and requires a read-only check that can identify the original write. See the [retry protection contract](docs/retry-guard.md) for setup and limits.
+
+The [Verified Action Ledger](docs/action-ledger.md) in this checkout separates a saved record from approval, payment, notification and front-desk review. Run the [local example](examples/action_ledger.py) with the source tree on PYTHONPATH.
+
+The optional transaction timeline in v0.7 exposes the existing ledger's
+current states and separate observation histories for execution, destination,
+payment, acceptance and notification. It does not infer missing timestamps
+or report a timeout as a failed write. See the
+[diagnostic export contract](docs/action-ledger.md#transaction-timeline-v07).
+
+## MCP and LangGraph integrations (source preview)
+
+Install the optional framework dependencies from this checkout; these adapters are not in the published 0.8.0 wheel.
+
+```sh
+python -m pip install -e ".[integrations]"
+```
+
+Bind a trusted host's write and read-only destination adapter:
+
+```python
+from heldstate.agent import AgentWrite
+adapter = AgentWrite("heldstate.sqlite", "billing:create_invoice", write, readback=lookup)
+outcome = adapter.invoke(host_operation_id, {"amount_cents": 75000})
+```
+
+Implement `write(action_id, attempt_id, arguments)` and `lookup(action_id, prior_attempts)` yourself. The host must authenticate and authorize the operation, persist the tenant-scoped operation ID and approved intent before dispatch, and reuse that ID across retries. Observe-only does not suppress duplicate writes; opt into `guard=True` only when all attempts use the same local store and the destination provides trustworthy evidence. The adapter returns a delivery decision, not proof of payment or notification.
+
+- [MCP example](examples/mcp_write.py): a real FastMCP stdio tool. Run `python examples/mcp_write.py` and connect with an MCP client.
+- [LangGraph example](examples/langgraph_write.py): a real StateGraph write node. Run `python examples/langgraph_write.py` to reproduce local synthetic recovery.
+
+See [the integration contract](docs/agent-integrations.md) for deployment limits.
+
 ## 2. Run the bundled incident
 
 ```sh
@@ -32,31 +69,6 @@ python -m heldstate.quickstart replay
 ```
 
 No API keys, database server, or live service calls. The bundled replay uses a redacted Matrix incident. At the retry decision, Heldstate had no proof and reported `UNKNOWN`. Later evidence showed three deliveries. This is a retrospective replay, not a claim that Heldstate prevented those deliveries.
-
-## SQLite performance before and after
-
-Four workers replayed 26 synthetic cases on the same Windows machine.
-Heldstate processed **6.0 times as many decisions per second** after removing
-unnecessary writer locks and repeated reads. The strong native implementation
-remained faster, with the same recovery and hold counts.
-
-| Local measurement | Before | After | Strong native, after run |
-| --- | ---: | ---: | ---: |
-| Mixed decisions per second | 515 | 3,107 | 7,551 |
-| Mixed p95 | 47.33 ms | 1.76 ms | 0.765 ms |
-| Mixed p99 | 126.85 ms | 2.13 ms | 0.882 ms |
-| Verified receipt replay p95 | 0.559 ms | 0.526 ms | n/a |
-| Ledger projection p95 | 1.086 ms | 0.724 ms | n/a |
-
-Mixed results use the 100,000-decision stage per strategy. Component timings
-use separate 520-sample profiles. Across stages, each benchmark ran 333,300
-decisions across three strategies, 80 separate race attempts and 104 restart
-comparisons. The pre-packaging suite passed 67 tests and 37 subtests.
-
-The combined path and durable writes exceeded 1 ms at p95. These local
-measurements exclude provider latency and provide no formal correctness proof.
-See the [baseline](docs/local-replay/), [reproduction steps and CSVs](docs/sqlite-profile/)
-and [results summary](docs/sqlite-profile/summary.md).
 
 ## Try the dropped-response test
 
@@ -102,17 +114,30 @@ Each run starts with an empty mock. For a real provider, a count alone cannot
 identify your write. [Match the exact operation](docs/retry-guard.md) before
 deciding whether a retry is safe.
 
-## Wrap your own tool
+## SQLite performance before and after
 
-Start with [the Python example](examples/wrap_your_tool.py). The wrapper observes by default. Retry protection is opt-in and requires a read-only check that can identify the original write. See the [retry protection contract](docs/retry-guard.md) for setup and limits.
+Four workers replayed 26 synthetic cases on the same Windows machine.
+Heldstate processed **6.0 times as many decisions per second** after removing
+unnecessary writer locks and repeated reads. The strong native implementation
+remained faster, with the same recovery and hold counts.
 
-The [Verified Action Ledger](docs/action-ledger.md) in this checkout separates a saved record from approval, payment, notification and front-desk review. Run the [local example](examples/action_ledger.py) with the source tree on PYTHONPATH.
+| Local measurement | Before | After | Strong native, after run |
+| --- | ---: | ---: | ---: |
+| Mixed decisions per second | 515 | 3,107 | 7,551 |
+| Mixed p95 | 47.33 ms | 1.76 ms | 0.765 ms |
+| Mixed p99 | 126.85 ms | 2.13 ms | 0.882 ms |
+| Verified receipt replay p95 | 0.559 ms | 0.526 ms | n/a |
+| Ledger projection p95 | 1.086 ms | 0.724 ms | n/a |
 
-The optional transaction timeline in v0.7 exposes the existing ledger's
-current states and separate observation histories for execution, destination,
-payment, acceptance and notification. It does not infer missing timestamps
-or report a timeout as a failed write. See the
-[diagnostic export contract](docs/action-ledger.md#transaction-timeline-v07).
+Mixed results use the 100,000-decision stage per strategy. Component timings
+use separate 520-sample profiles. Across stages, each benchmark ran 333,300
+decisions across three strategies, 80 separate race attempts and 104 restart
+comparisons. The pre-packaging suite passed 67 tests and 37 subtests.
+
+The combined path and durable writes exceeded 1 ms at p95. These local
+measurements exclude provider latency and provide no formal correctness proof.
+See the [baseline](docs/local-replay/), [reproduction steps and CSVs](docs/sqlite-profile/)
+and [results summary](docs/sqlite-profile/summary.md).
 
 ## Scope and evidence
 
