@@ -4,35 +4,47 @@ Help stop AI agents from double-charging cards, double-booking appointments, and
 
 When an API response disappears, Heldstate records the original operation and independently checks the destination before an opt-in retry guard allows another write. Without reliable proof, the outcome stays `UNKNOWN`; observe-only is the default.
 
-## Developers: try it locally
+## Production & Enterprise Architecture
 
-The developer CLI preview makes local evaluation a single command. Install
-from GitHub main in a virtual environment (requires Git) and run:
+Heldstate is built around a simple boundary: a timed-out write is uncertain, not necessarily failed. This matters when a customer has paid but a booking has not returned a confirmation, or when an agent retries a refund after losing its response.
+
+| Layer | Purpose |
+| --- | --- |
+| **Open-source Python SDK (v0.9.0)** | Lightweight, zero mandatory third-party dependencies. Wrap a write and its destination readback, preserve logical operation identity, and evaluate transaction outcomes locally. Optional MCP and LangGraph integrations are available. |
+| **Private recovery runtime** | PostgreSQL dispatch fences, worker-epoch protection, durable recovery outboxes, and Ed25519-signed audit receipts are implemented and tested in isolated environments. The proposed customer rollout runs execution in the customer's environment, where provider credentials can remain under their control. |
+
+The public SDK is the entry point for evaluation, not a turnkey connector to the private runtime. The private runtime is separately maintained and production deployment is scoped per customer.
+
+- **Developers:** [install the SDK](#install-the-released-sdk), [wrap a write tool](#wrap-your-own-tool), or [explore MCP and LangGraph](#mcp-and-langgraph-integrations).
+- **Engineering teams:** [review the proof](#scope-and-evidence) or [scope a five-business-day go-live sprint](mailto:founder@heldstate.dev) for one high-stakes workflow.
+
+## Install the released SDK
+
+Use Python 3.10+ in a virtual environment. Install the published [v0.9.0 release on PyPI](https://pypi.org/project/heldstate/0.9.0/):
+
+```sh
+python -m pip install heldstate==0.9.0
+```
+
+Alternatively, install the exact tagged SDK from GitHub:
+
+```sh
+python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@v0.9.0
+```
+
+### Developer CLI preview
+
+To run the developer CLI preview, install from GitHub main in a separate virtual environment (requires Git):
 
 ```sh
 python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@main
 heldstate demo
 ```
 
-No cloud account or external API credentials are needed. The demo uses the
-existing synthetic loopback recovery test. Explore the [developer guide](docs/developer-tools.md)
-for incident replay, a Python adapter template, and read-only inspection of a
-local timeline export. The console command is not part of the tagged v0.9.0
-release. The existing Python APIs remain unchanged.
-
-## 1. Install the released SDK
-
-Use Python 3.10+ in a virtual environment. Check availability of the tagged release on PyPI before installing:
-
-```sh
-python -m pip install heldstate==0.9.0
-```
-
-If the v0.9.0 PyPI release is not yet available, install the exact tagged SDK from GitHub:
-
-```sh
-python -m pip install git+https://github.com/jasonntiri1-create/heldstate.git@v0.9.0
-```
+No cloud account or external API credentials are needed for the synthetic loopback demo.
+Explore the [developer guide](docs/developer-tools.md) for incident replay, a Python adapter
+template, and read-only inspection of a local timeline export. The console command is not
+part of the tagged v0.9.0 release. The existing Python APIs remain unchanged.
 
 ### Migrating from Foundry
 
@@ -78,7 +90,7 @@ Implement `write(action_id, attempt_id, arguments)` and `lookup(action_id, prior
 
 See [the integration contract](docs/agent-integrations.md) for deployment limits.
 
-## 2. Run the bundled incident
+## Run the bundled incident
 
 ```sh
 python -m heldstate.quickstart replay
@@ -157,7 +169,9 @@ and [results summary](docs/sqlite-profile/summary.md).
 
 ## Scope and evidence
 
-This public repository contains the Python wrapper contract, the loopback demo, and published evidence. The production runtime, dispatch fence, recovery workers, and receipt signer are maintained separately.
+This public repository contains the Python wrapper contract, the local demos, and published evidence. The tested private recovery runtime is maintained separately.
+
+Reported evidence consists of local synthetic or historical incident replays and real Stripe test-mode results, not verified live customer production deployments. The public local timeline is a diagnostic; it is not a hosted audit log. Production enforcement requires stable operation identity, complete authoritative destination evidence, a controlled retry path and deployment-specific verification.
 
 - [Stripe test-mode recovery results](docs/stripe-recovery-gate.md) and [the historical test diff](https://github.com/jasonntiri1-create/heldstate/pull/8/files)
 - [Historical Week 4 benchmark](docs/evidence/week4-blueprint/comparison.md)
